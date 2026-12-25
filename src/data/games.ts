@@ -1,0 +1,42 @@
+import type { GameDef, Subject } from '../types'
+
+export const GAMES: GameDef[] = [
+  { id: 'pinyin', subject: 'chinese', title: '拼音认字', blurb: '看拼音，找出正确的汉字', emoji: '🔤' },
+  { id: 'read-char', subject: 'chinese', title: '看字读音', blurb: '看汉字，选出正确拼音', emoji: '👀' },
+  { id: 'words', subject: 'chinese', title: '组词小火车', blurb: '给生字找到合适的词语', emoji: '🚂' },
+  { id: 'poem', subject: 'chinese', title: '古诗填空', blurb: '补上诗句里缺的字', emoji: '📜' },
+  { id: 'synonym', subject: 'chinese', title: '近反义词', blurb: '找出意思相近或相反的词', emoji: '🔁' },
+  { id: 'measure', subject: 'chinese', title: '量词搭配', blurb: '一条鱼、一朵花，量词要对', emoji: '🌸' },
+  { id: 'read', subject: 'chinese', title: '阅读小侦探', blurb: '读短文，找出正确答案', emoji: '🕵️' },
+  { id: 'oral', subject: 'math', title: '口算冲刺', blurb: '100以内加减法，又快又准', emoji: '⚡' },
+  { id: 'multiply', subject: 'math', title: '乘法口诀', blurb: '对上口诀，点亮乘法星', emoji: '✖️' },
+  { id: 'divide', subject: 'math', title: '表内除法', blurb: '用乘法口诀来求商', emoji: '➗' },
+  { id: 'compare', subject: 'math', title: '比大小', blurb: '比较数的大小，填上符号', emoji: '⚖️' },
+  { id: 'story', subject: 'math', title: '应用题侦探', blurb: '读题、列式、解决问题', emoji: '🧩' },
+  { id: 'life', subject: 'math', title: '生活数学', blurb: '钟表、人民币、厘米和米', emoji: '🕒' },
+  { id: 'picture', subject: 'english', title: '看图选词', blurb: '看图选出正确的英语单词', emoji: '🖼️' },
+  { id: 'listen', subject: 'english', title: '听音选词', blurb: '听一听，选出听到的单词', emoji: '🎧' },
+  { id: 'zh2en', subject: 'english', title: '中英对对碰', blurb: '看到中文，选出英文', emoji: '🀄' },
+  { id: 'spell', subject: 'english', title: '拼单词', blurb: '把字母排成正确的单词', emoji: '🔡' },
+  { id: 'sentence', subject: 'english', title: '句子填空', blurb: '把句子补充完整', emoji: '💬' },
+]
+
+export const SUBJECT_META: Record<
+  Subject,
+  { title: string; subtitle: string; emoji: string; color: string }
+> = {
+  chinese: { title: '语文岛', subtitle: '识字 · 古诗 · 阅读', emoji: '📖', color: 'coral' },
+  math: { title: '数学岛', subtitle: '口算 · 口诀 · 应用题', emoji: '🔢', color: 'teal' },
+  english: { title: '英语岛', subtitle: '单词 · 听说 · 句子', emoji: '🗣️', color: 'indigo' },
+}
+
+export function gamesFor(subject: Subject): GameDef[] {
+  return GAMES.filter((game) => game.subject === subject)
+}
+
+export function gameById(id: string): GameDef | undefined {
+  if (id === 'daily') {
+    return { id: 'daily', subject: 'daily', title: '今日闯关', blurb: '语数英各练几题', emoji: '⭐' }
+  }
+  return GAMES.find((game) => game.id === id)
+}
