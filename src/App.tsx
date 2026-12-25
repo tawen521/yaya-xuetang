@@ -487,23 +487,6 @@ function HomeScreen({
           </button>
         </div>
 
-        <div className="grade-switch" role="group" aria-label="选择年级">
-          {([1, 2, 3, 4, 5, 6] as Grade[]).map((grade) => (
-            <button
-              key={grade}
-              type="button"
-              className={`grade-chip ${settings.grade === grade ? 'is-active' : ''}`}
-              onClick={() => {
-                if (settings.grade === grade) return
-                if (settings.soundOn) playTap()
-                onChangeSettings(resetUnitsForBook({ ...settings, grade }))
-              }}
-            >
-              {GRADE_NAMES[grade]}
-            </button>
-          ))}
-        </div>
-
         <div className="hero-roster">
           <div className="roster-chips" role="group" aria-label="选择出战英雄">
             {HEROES.map((item) => (
@@ -550,7 +533,7 @@ function HomeScreen({
       <section className="sync-panel panel">
         <div className="sync-head">
           <strong>📘 课本同步进度</strong>
-          <span className="sync-tip">长按右上角「家长」可切换教材与单元</span>
+          <span className="sync-tip">长按右上角「家长」可切换年级、教材与单元</span>
         </div>
         <div className="sync-rows">
           <p>
@@ -1158,21 +1141,26 @@ function ParentScreen({
             placeholder="例如：小雨"
           />
         </label>
-        <label>
-          年级
-          <select
-            value={settings.grade}
-            onChange={(event) =>
-              onChange(resetUnitsForBook({ ...settings, grade: Number(event.target.value) as Grade }))
-            }
-          >
+        <div className="parent-field">
+          <span>年级</span>
+          <div className="grade-switch" role="group" aria-label="选择年级">
             {([1, 2, 3, 4, 5, 6] as Grade[]).map((grade) => (
-              <option key={grade} value={grade}>
+              <button
+                key={grade}
+                type="button"
+                className={`grade-chip ${settings.grade === grade ? 'is-active' : ''}`}
+                aria-pressed={settings.grade === grade}
+                onClick={() => {
+                  if (settings.grade === grade) return
+                  if (settings.soundOn) playTap()
+                  onChange(resetUnitsForBook({ ...settings, grade }))
+                }}
+              >
                 {GRADE_NAMES[grade]}
-              </option>
+              </button>
             ))}
-          </select>
-        </label>
+          </div>
+        </div>
         <label>
           学期
           <select
