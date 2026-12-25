@@ -512,10 +512,12 @@ function decimalQuestion(index: number): Question {
 function fractionQuestion(index: number, settings?: Settings): Question {
   const title = settings ? mathProfile(settings) && currentMathTitle(settings) : ''
   if (title.includes('乘')) {
-    const b = randInt(3, 6)
-    const a = randInt(1, b - 1)
-    const d = randInt(3, 6)
-    const c = randInt(1, d - 1)
+    const left = properFraction()
+    const right = properFraction()
+    const a = left.num
+    const b = left.den
+    const c = right.num
+    const d = right.den
     const answer = formatFraction(a * c, b * d)
     return {
       id: qid('oral', index),
@@ -529,10 +531,12 @@ function fractionQuestion(index: number, settings?: Settings): Question {
     }
   }
   if (title.includes('除')) {
-    const b = randInt(3, 6)
-    const a = randInt(1, b - 1)
-    const d = randInt(3, 6)
-    const c = randInt(1, d - 1)
+    const left = properFraction()
+    const right = properFraction()
+    const a = left.num
+    const b = left.den
+    const c = right.num
+    const d = right.den
     const answer = formatFraction(a * d, b * c)
     return {
       id: qid('oral', index),
@@ -579,6 +583,13 @@ function gcd(a: number, b: number): number {
 function simplifyFraction(num: number, den: number) {
   const g = gcd(num, den)
   return `${num / g}/${den / g}`
+}
+
+function properFraction() {
+  const den = pick([3, 4, 5, 6, 8])
+  const choices = Array.from({ length: den - 1 }, (_, index) => index + 1).filter((num) => gcd(num, den) === 1)
+  const num = pick(choices.length ? choices : [1])
+  return { num, den, text: `${num}/${den}` }
 }
 
 function formatFraction(num: number, den: number) {
@@ -794,34 +805,31 @@ function storyQuestion(index: number, settings?: Settings): Question {
         }
       }
       if (kind === 'part') {
-        const den = pick([3, 4, 5, 6])
-        const num = randInt(1, den - 1)
+        const read = properFraction()
         const partDen = pick([2, 3])
-        const answer = formatFraction(num, den * partDen)
+        const answer = formatFraction(read.num, read.den * partDen)
         return {
           id: qid('story', index),
           skill: '分数应用题',
-          prompt: `一本书看了${num}/${den}，其中又看了已看部分的1/${partDen}。这本书被看了全书的几分之几？`,
+          prompt: `一本书看了${read.text}，其中又看了已看部分的1/${partDen}。这本书被看了全书的几分之几？`,
           visual: '📘',
-          choices: fractionChoices(answer, [formatFraction(num, den), formatFraction(1, partDen), formatFraction(num + 1, den * partDen)]),
+          choices: fractionChoices(answer, [read.text, formatFraction(1, partDen), formatFraction(read.num + 1, read.den * partDen)]),
           answer,
-          explain: `求一个分数的几分之一，用乘法：${num}/${den} × 1/${partDen} = ${answer}。`,
+          explain: `求一个分数的几分之一，用乘法：${read.text} × 1/${partDen} = ${answer}。`,
           input: 'choice',
         }
       }
-      const b = randInt(3, 6)
-      const a = randInt(1, b - 1)
-      const d = randInt(3, 6)
-      const c = randInt(1, d - 1)
-      const answer = formatFraction(a * c, b * d)
+      const field = properFraction()
+      const cabbage = properFraction()
+      const answer = formatFraction(field.num * cabbage.num, field.den * cabbage.den)
       return {
         id: qid('story', index),
         skill: '分数应用题',
-        prompt: `一块菜地的${a}/${b}种了青菜，青菜地的${c}/${d}种了白菜。白菜地占整块菜地的几分之几？`,
+        prompt: `一块菜地的${field.text}种了青菜，青菜地的${cabbage.text}种了白菜。白菜地占整块菜地的几分之几？`,
         visual: '🥬',
-        choices: fractionChoices(answer, [formatFraction(a, b), formatFraction(c, d), formatFraction(a + c, b + d)]),
+        choices: fractionChoices(answer, [field.text, cabbage.text, formatFraction(field.num + cabbage.num, field.den + cabbage.den)]),
         answer,
-        explain: `求一个分数的几分之几，用乘法：${a}/${b} × ${c}/${d} = ${answer}。`,
+        explain: `求一个分数的几分之几，用乘法：${field.text} × ${cabbage.text} = ${answer}。`,
         input: 'choice',
       }
     }
