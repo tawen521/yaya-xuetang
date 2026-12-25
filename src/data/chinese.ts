@@ -1,4 +1,5 @@
 import type { Hanzi } from '../types'
+import { PRIMARY_HANZI } from './hanziPrimary'
 
 export const HANZI: Hanzi[] = [
   { char: '塘', pinyin: 'táng', words: ['池塘', '荷塘'] },
@@ -612,7 +613,7 @@ const EXTRA_HANZI: Hanzi[] = [
 ]
 
 const unique = new Map<string, Hanzi>()
-for (const item of [...HANZI, ...EXTRA_HANZI]) {
+for (const item of [...HANZI, ...EXTRA_HANZI, ...PRIMARY_HANZI]) {
   if (!unique.has(item.char)) unique.set(item.char, item)
 }
 

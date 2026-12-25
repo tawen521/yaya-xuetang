@@ -11,7 +11,8 @@ import {
   rankForStars,
   type ComboCallout,
 } from './data/heroes'
-import { ENGLISH_BOOKS, chineseUnits, englishUnits, mathUnits } from './data/textbook'
+import { extraUnits, EXTRA_SUBJECTS } from './data/extraSubjects'
+import { ENGLISH_BOOKS, GRADE_NAMES, chineseUnits, englishUnits, gradeLabel, mathUnits } from './data/textbook'
 import { buildRound, parseHomeworkChars, parseHomeworkEnglish, subjectLabel } from './lib/questions'
 import {
   playBattleStart,
@@ -28,12 +29,20 @@ import {
   DEFAULT_PROGRESS,
   loadProgress,
   loadSettings,
+  resetUnitsForBook,
   saveProgress,
   saveSettings,
   starsForScore,
 } from './lib/storage'
-import { textbookSummary } from './lib/sync'
-import type { HeroId, PlayResult, Progress, Question, Settings, Subject, VoicePack } from './types'
+import { extraUnitKey, textbookSummary } from './lib/sync'
+import type { Grade, HeroId, PlayResult, Progress, Question, Settings, Subject, VoicePack } from './types'
+
+function subjectSyncLine(sync: ReturnType<typeof textbookSummary>, subject: Subject) {
+  if (subject === 'chinese') return sync.chinese
+  if (subject === 'math') return sync.math
+  if (subject === 'english') return sync.english
+  return sync[subject]
+}
 
 type Screen =
   | { name: 'home' }
@@ -447,7 +456,7 @@ function HomeScreen({
         <div className="lobby-hero-main">
           <div className="lobby-intro">
             <p className="season-tag">
-              {settings.semester === 'up' ? '二年级上册' : '二年级下册'} · {sync.scope}
+              {gradeLabel(settings.grade, settings.semester)} · {sync.scope}
             </p>
             <h1>你好，{greetingName(settings)}！</h1>
             <div className="rank-strip">
@@ -476,6 +485,23 @@ function HomeScreen({
             <HeroAvatar heroId={hero.id} mood={heroMood} size="lg" />
             <span className="hero-role-pill">{hero.title} · {hero.role}</span>
           </button>
+        </div>
+
+        <div className="grade-switch" role="group" aria-label="选择年级">
+          {([1, 2, 3, 4, 5, 6] as Grade[]).map((grade) => (
+            <button
+              key={grade}
+              type="button"
+              className={`grade-chip ${settings.grade === grade ? 'is-active' : ''}`}
+              onClick={() => {
+                if (settings.grade === grade) return
+                if (settings.soundOn) playTap()
+                onChangeSettings(resetUnitsForBook({ ...settings, grade }))
+              }}
+            >
+              {GRADE_NAMES[grade]}
+            </button>
+          ))}
         </div>
 
         <div className="hero-roster">
@@ -539,14 +565,17 @@ function HomeScreen({
             <b>英语</b>
             <span>{sync.english}</span>
           </p>
+          <p>
+            <b>其他</b>
+            <span>道德与法治、科学、音乐、美术、体育、劳动、信息科技已按年级接入</span>
+          </p>
         </div>
       </section>
 
       <section className="island-grid">
         {(Object.keys(SUBJECT_META) as Subject[]).map((subject) => {
           const meta = SUBJECT_META[subject]
-          const unitLine =
-            subject === 'chinese' ? sync.chinese : subject === 'math' ? sync.math : sync.english
+          const unitLine = subjectSyncLine(sync, subject)
           return (
             <button
               key={subject}
@@ -587,7 +616,7 @@ function SubjectScreen({
   const meta = SUBJECT_META[subject]
   const sync = textbookSummary(settings)
   const boss = bossForBattle(subject, subject)
-  const unitText = subject === 'chinese' ? sync.chinese : subject === 'math' ? sync.math : sync.english
+  const unitText = subjectSyncLine(sync, subject)
 
   useEffect(() => {
     if (subject === 'chinese') preloadSprites(['chinese-chars', 'chinese-poems'])
@@ -615,7 +644,7 @@ function SubjectScreen({
         </div>
       </section>
       <section className="game-grid">
-        {gamesFor(subject).map((game) => (
+        {gamesFor(subject, settings).map((game) => (
           <button key={game.id} className="game panel" type="button" onClick={() => onPlay(game.id)}>
             <span className="game-emoji">{game.emoji}</span>
             <strong>{game.title}</strong>
@@ -919,7 +948,7 @@ function PlayScreen({
           <div className="number-pad">
             <div className="typed">{typed || '？'}</div>
             <div className="keys">
-              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '清空', '0', '确定'].map((key) => (
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '清空', '0', '确定', '-', '.'].map((key) => (
                 <button
                   key={key}
                   type="button"
@@ -929,7 +958,9 @@ function PlayScreen({
                     if (settings.soundOn) playTap()
                     if (key === '清空') setTyped('')
                     else if (key === '确定') submit(typed)
-                    else setTyped((prev) => (prev + key).slice(0, 6))
+                    else if (key === '-') setTyped((prev) => (prev.startsWith('-') ? prev.slice(1) : `-${prev}`))
+                    else if (key === '.') setTyped((prev) => (prev.includes('.') ? prev : `${prev || '0'}.`))
+                    else setTyped((prev) => (prev + key).slice(0, 10))
                   }}
                 >
                   {key}
@@ -1128,21 +1159,35 @@ function ParentScreen({
           />
         </label>
         <label>
+          年级
+          <select
+            value={settings.grade}
+            onChange={(event) =>
+              onChange(resetUnitsForBook({ ...settings, grade: Number(event.target.value) as Grade }))
+            }
+          >
+            {([1, 2, 3, 4, 5, 6] as Grade[]).map((grade) => (
+              <option key={grade} value={grade}>
+                {GRADE_NAMES[grade]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           学期
           <select
             value={settings.semester}
             onChange={(event) =>
-              onChange({
-                ...settings,
-                semester: event.target.value === 'down' ? 'down' : 'up',
-                chineseUnit: 1,
-                mathUnit: 1,
-                englishUnit: 1,
-              })
+              onChange(
+                resetUnitsForBook({
+                  ...settings,
+                  semester: event.target.value === 'down' ? 'down' : 'up',
+                }),
+              )
             }
           >
-            <option value="up">二年级上册</option>
-            <option value="down">二年级下册</option>
+            <option value="up">{GRADE_NAMES[settings.grade]}上册</option>
+            <option value="down">{GRADE_NAMES[settings.grade]}下册</option>
           </select>
         </label>
         <label>
@@ -1160,10 +1205,10 @@ function ParentScreen({
         <label>
           语文当前单元
           <select
-            value={Math.min(settings.chineseUnit, chineseUnits(settings.semester).length)}
+            value={Math.min(settings.chineseUnit, chineseUnits(settings.grade, settings.semester).length)}
             onChange={(event) => onChange({ ...settings, chineseUnit: Number(event.target.value) })}
           >
-            {chineseUnits(settings.semester).map((unit) => (
+            {chineseUnits(settings.grade, settings.semester).map((unit) => (
               <option key={unit.unit} value={unit.unit}>
                 {unit.title}（{unit.lessons.join('、')}）
               </option>
@@ -1173,10 +1218,10 @@ function ParentScreen({
         <label>
           数学当前单元
           <select
-            value={Math.min(settings.mathUnit, mathUnits(settings.semester).length)}
+            value={Math.min(settings.mathUnit, mathUnits(settings.grade, settings.semester).length)}
             onChange={(event) => onChange({ ...settings, mathUnit: Number(event.target.value) })}
           >
-            {mathUnits(settings.semester).map((unit) => (
+            {mathUnits(settings.grade, settings.semester).map((unit) => (
               <option key={unit.unit} value={unit.unit}>
                 {unit.title}
               </option>
@@ -1204,17 +1249,49 @@ function ParentScreen({
           <select
             value={Math.min(
               settings.englishUnit,
-              englishUnits(settings.englishBook, settings.semester).length,
+              englishUnits(settings.englishBook, settings.grade, settings.semester).length,
             )}
             onChange={(event) => onChange({ ...settings, englishUnit: Number(event.target.value) })}
           >
-            {englishUnits(settings.englishBook, settings.semester).map((unit) => (
+            {englishUnits(settings.englishBook, settings.grade, settings.semester).map((unit) => (
               <option key={unit.unit} value={unit.unit}>
                 {unit.title}
               </option>
             ))}
           </select>
         </label>
+        {EXTRA_SUBJECTS.map((subject) => {
+          const key = extraUnitKey(subject)
+          const units = extraUnits(subject, settings.grade, settings.semester)
+          const current = Number(settings[key] ?? 1)
+          return (
+            <label key={subject}>
+              {subject === 'morality'
+                ? '道德与法治当前单元'
+                : subject === 'science'
+                  ? '科学当前单元'
+                  : subject === 'music'
+                    ? '音乐当前单元'
+                    : subject === 'art'
+                      ? '美术当前单元'
+                      : subject === 'pe'
+                        ? '体育当前单元'
+                        : subject === 'labor'
+                          ? '劳动当前单元'
+                          : '信息科技当前单元'}
+              <select
+                value={Math.min(current, units.length)}
+                onChange={(event) => onChange({ ...settings, [key]: Number(event.target.value) })}
+              >
+                {units.map((unit) => (
+                  <option key={unit.unit} value={unit.unit}>
+                    {unit.title}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )
+        })}
         <label>
           播报语音包
           <select

@@ -146,47 +146,64 @@ async def build_sprite(name: str, entries: list[tuple[str, str, str, str, str]],
         return offsets
 
 
+def load_existing_manifest() -> dict[str, dict[str, list[float]]]:
+    text = OUT_MANIFEST.read_text(encoding="utf-8")
+    start = text.index("{")
+    return json.loads(text[start:])
+
+
 async def main():
     OUT_AUDIO.mkdir(parents=True, exist_ok=True)
     items = json.loads(ITEMS_JSON.read_text(encoding="utf-8"))
+    content_only = "--content-only" in sys.argv or "--chars-only" in sys.argv
+    chars_only = "--chars-only" in sys.argv
 
     manifest: dict[str, dict[str, list[float]]] = {}
+    if content_only and OUT_MANIFEST.exists():
+        existing = load_existing_manifest()
+        for key in ("announcer-classic", "announcer-hype", "heroes"):
+            manifest[key] = existing[key]
+    else:
+        manifest["announcer-classic"] = await build_sprite(
+            "announcer-classic",
+            [(k, "zh-CN-XiaoxiaoNeural", "+10%", "+2Hz", v) for k, v in ANNOUNCER_LINES.items()],
+            bitrate="56k",
+        )
 
-    manifest["announcer-classic"] = await build_sprite(
-        "announcer-classic",
-        [(k, "zh-CN-XiaoxiaoNeural", "+10%", "+2Hz", v) for k, v in ANNOUNCER_LINES.items()],
-        bitrate="56k",
-    )
+        manifest["announcer-hype"] = await build_sprite(
+            "announcer-hype",
+            [(k, "zh-CN-YunjianNeural", "+12%", "+2Hz", v) for k, v in ANNOUNCER_LINES.items()],
+            bitrate="56k",
+        )
 
-    manifest["announcer-hype"] = await build_sprite(
-        "announcer-hype",
-        [(k, "zh-CN-YunjianNeural", "+12%", "+2Hz", v) for k, v in ANNOUNCER_LINES.items()],
-        bitrate="56k",
-    )
+        manifest["heroes"] = await build_sprite(
+            "heroes",
+            HERO_LINES,
+            bitrate="56k",
+        )
 
-    manifest["heroes"] = await build_sprite(
-        "heroes",
-        HERO_LINES,
-        bitrate="56k",
-    )
+    if chars_only and OUT_MANIFEST.exists():
+        existing = load_existing_manifest()
+        for key in ("english-words", "english-sentences", "chinese-poems"):
+            manifest[key] = existing[key]
+    else:
+        manifest["english-words"] = await build_sprite(
+            "english-words",
+            [(w, "en-US-JennyNeural", "-4%", "+0Hz", w) for w in items["enWords"]],
+            bitrate="48k",
+        )
 
-    manifest["english-words"] = await build_sprite(
-        "english-words",
-        [(w, "en-US-JennyNeural", "-4%", "+0Hz", w) for w in items["enWords"]],
-        bitrate="48k",
-    )
+        manifest["english-sentences"] = await build_sprite(
+            "english-sentences",
+            [(s, "en-US-JennyNeural", "-4%", "+0Hz", s) for s in items["enSentences"]],
+            bitrate="48k",
+        )
 
-    manifest["english-sentences"] = await build_sprite(
-        "english-sentences",
-        [(s, "en-US-JennyNeural", "-4%", "+0Hz", s) for s in items["enSentences"]],
-        bitrate="48k",
-    )
-
-    manifest["chinese-poems"] = await build_sprite(
-        "chinese-poems",
-        [(line, "zh-CN-XiaoxiaoNeural", "-4%", "+0Hz", line) for line in items["poemLines"]],
-        bitrate="48k",
-    )
+        manifest["chinese-poems"] = await build_sprite(
+            "chinese-poems",
+            [(line, "zh-CN-XiaoxiaoNeural", "-4%", "+0Hz", line) for line in items["poemLines"]],
+            bitrate="48k",
+        )
 
     manifest["chinese-chars"] = await build_sprite(
         "chinese-chars",

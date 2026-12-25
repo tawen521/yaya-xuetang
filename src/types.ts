@@ -1,4 +1,15 @@
-export type Subject = 'chinese' | 'math' | 'english'
+export type Subject =
+  | 'chinese'
+  | 'math'
+  | 'english'
+  | 'morality'
+  | 'science'
+  | 'music'
+  | 'art'
+  | 'pe'
+  | 'labor'
+  | 'it'
+export type Grade = 1 | 2 | 3 | 4 | 5 | 6
 export type Semester = 'up' | 'down'
 export type MathFocus = 'mix' | 'addsub' | 'mul' | 'div' | 'life'
 export type EnglishBook = 'xinqidian' | 'pep'
@@ -45,6 +56,7 @@ export type GameDef = {
 
 export type Settings = {
   childName: string
+  grade: Grade
   semester: Semester
   homeworkChars: string[]
   homeworkEnglish: EnglishWord[]
@@ -57,6 +69,13 @@ export type Settings = {
   chineseUnit: number
   mathUnit: number
   englishUnit: number
+  moralityUnit: number
+  scienceUnit: number
+  musicUnit: number
+  artUnit: number
+  peUnit: number
+  laborUnit: number
+  itUnit: number
   englishBook: EnglishBook
   syncScope: SyncScope
 }

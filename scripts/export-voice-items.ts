@@ -1,21 +1,44 @@
 import { writeFileSync } from 'node:fs'
-import { ENGLISH_SENTENCES, ENGLISH_WORDS } from '../src/data/english'
+import { ENGLISH_BANK, ENGLISH_SENTENCES } from '../src/data/english'
 import { POEMS } from '../src/data/poems'
+import { CHINESE_BY_GRADE } from '../src/data/chineseCatalog'
+import { PEP_BY_GRADE } from '../src/data/englishPep'
+import { XINQIDIAN_BY_GRADE } from '../src/data/englishXinqidian'
 import { CHINESE_UNITS, ENGLISH_BOOKS } from '../src/data/textbook'
+import { HANZI_BANK } from '../src/data/chinese'
 
 const zhChars = new Set<string>()
+for (const item of HANZI_BANK) zhChars.add(item.char)
 for (const sem of ['up', 'down'] as const) {
   for (const u of CHINESE_UNITS[sem]) {
     for (const c of u.chars) zhChars.add(c)
   }
 }
+for (const book of Object.values(CHINESE_BY_GRADE)) {
+  if (!book) continue
+  for (const sem of ['up', 'down'] as const) {
+    for (const u of book[sem]) {
+      for (const c of u.chars) zhChars.add(c)
+    }
+  }
+}
 
 const enWords = new Set<string>()
-for (const w of ENGLISH_WORDS) enWords.add(w.en.toLowerCase())
+for (const w of ENGLISH_BANK) enWords.add(w.en.toLowerCase())
 for (const book of Object.values(ENGLISH_BOOKS)) {
   for (const sem of ['up', 'down'] as const) {
     for (const u of book.units[sem]) {
       for (const w of u.words) enWords.add(w.en.toLowerCase())
+    }
+  }
+}
+for (const catalog of [XINQIDIAN_BY_GRADE, PEP_BY_GRADE]) {
+  for (const book of Object.values(catalog)) {
+    if (!book) continue
+    for (const sem of ['up', 'down'] as const) {
+      for (const u of book[sem]) {
+        for (const w of u.words) enWords.add(w.en.toLowerCase())
+      }
     }
   }
 }
@@ -26,6 +49,16 @@ for (const book of Object.values(ENGLISH_BOOKS)) {
   for (const sem of ['up', 'down'] as const) {
     for (const u of book.units[sem]) {
       for (const s of u.sentences) enSentences.add(s.prompt.replace('____', s.answer))
+    }
+  }
+}
+for (const catalog of [XINQIDIAN_BY_GRADE, PEP_BY_GRADE]) {
+  for (const book of Object.values(catalog)) {
+    if (!book) continue
+    for (const sem of ['up', 'down'] as const) {
+      for (const u of book[sem]) {
+        for (const s of u.sentences) enSentences.add(s.prompt.replace('____', s.answer))
+      }
     }
   }
 }

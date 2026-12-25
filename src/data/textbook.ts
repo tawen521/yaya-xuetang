@@ -1,4 +1,8 @@
-import type { EnglishBook, EnglishWord, Semester } from '../types'
+import type { EnglishBook, EnglishWord, Grade, Semester } from '../types'
+import { CHINESE_BY_GRADE } from './chineseCatalog'
+import { PEP_BY_GRADE } from './englishPep'
+import { XINQIDIAN_BY_GRADE } from './englishXinqidian'
+import { MATH_BY_GRADE } from './mathCatalog'
 
 export type ChineseUnit = {
   unit: number
@@ -14,9 +18,46 @@ export type MathUnit = {
   games: string[]
   mulMax?: number
   divMax?: number
-  oral?: 'addsub' | 'mixed' | 'hundreds' | 'wan' | 'muladd' | 'times'
+  oral?:
+    | 'addsub'
+    | 'mixed'
+    | 'hundreds'
+    | 'wan'
+    | 'muladd'
+    | 'times'
+    | 'within10'
+    | 'within20'
+    | 'borrow20'
+    | 'within100'
+    | 'mul1'
+    | 'div1'
+    | 'mul2'
+    | 'decimal'
+    | 'fraction'
+    | 'percent'
+    | 'ratio'
   compareMax?: number
-  life?: Array<'length' | 'time' | 'money' | 'mass' | 'angle' | 'direction' | 'classify' | 'body'>
+  life?: Array<
+    | 'length'
+    | 'time'
+    | 'money'
+    | 'mass'
+    | 'angle'
+    | 'direction'
+    | 'classify'
+    | 'body'
+    | 'shape'
+    | 'observe'
+    | 'area'
+    | 'perimeter'
+    | 'volume'
+    | 'chart'
+    | 'motion'
+    | 'factor'
+    | 'circle'
+    | 'ratio'
+    | 'negative'
+  >
   remainder?: boolean
 }
 
@@ -556,16 +597,33 @@ export const ENGLISH_BOOKS: Record<EnglishBook, { name: string; units: Record<Se
   pep: { name: '人教PEP（2024）', units: { up: PEP_UP, down: PEP_DOWN } },
 }
 
-export function chineseUnits(semester: Semester) {
-  return CHINESE_UNITS[semester]
+export function chineseUnits(grade: Grade, semester: Semester) {
+  if (grade === 2) return CHINESE_UNITS[semester]
+  return CHINESE_BY_GRADE[grade]?.[semester] ?? CHINESE_UNITS[semester]
 }
 
-export function mathUnits(semester: Semester) {
-  return MATH_UNITS[semester]
+export function mathUnits(grade: Grade, semester: Semester) {
+  if (grade === 2) return MATH_UNITS[semester]
+  return MATH_BY_GRADE[grade]?.[semester] ?? MATH_UNITS[semester]
 }
 
-export function englishUnits(book: EnglishBook, semester: Semester) {
-  return ENGLISH_BOOKS[book].units[semester]
+export function englishUnits(book: EnglishBook, grade: Grade, semester: Semester) {
+  if (grade === 2) return ENGLISH_BOOKS[book].units[semester]
+  const catalog = book === 'pep' ? PEP_BY_GRADE : XINQIDIAN_BY_GRADE
+  return catalog[grade]?.[semester] ?? ENGLISH_BOOKS[book].units[semester]
+}
+
+export const GRADE_NAMES: Record<Grade, string> = {
+  1: '一年级',
+  2: '二年级',
+  3: '三年级',
+  4: '四年级',
+  5: '五年级',
+  6: '六年级',
+}
+
+export function gradeLabel(grade: Grade, semester: Semester) {
+  return `${GRADE_NAMES[grade]}${semester === 'up' ? '上册' : '下册'}`
 }
 
 export function clampUnit(unit: number, max: number) {

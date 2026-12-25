@@ -1,3 +1,5 @@
+import { PRIMARY_POEMS } from './poemsPrimary'
+
 export type Poem = {
   title: string
   author: string
@@ -5,7 +7,7 @@ export type Poem = {
   semester: 'up' | 'down' | 'both'
 }
 
-export const POEMS: Poem[] = [
+const GRADE2_POEMS: Poem[] = [
   {
     title: '登鹳雀楼',
     author: '王之涣',
@@ -61,3 +63,10 @@ export const POEMS: Poem[] = [
     lines: ['两个黄鹂鸣翠柳', '一行白鹭上青天', '窗含西岭千秋雪', '门泊东吴万里船'],
   },
 ]
+
+const poemMap = new Map<string, Poem>()
+for (const poem of [...GRADE2_POEMS, ...PRIMARY_POEMS]) {
+  if (!poemMap.has(poem.title)) poemMap.set(poem.title, poem)
+}
+
+export const POEMS: Poem[] = [...poemMap.values()]

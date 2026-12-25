@@ -1,4 +1,6 @@
 import type { EnglishWord } from '../types'
+import { PEP_BY_GRADE } from './englishPep'
+import { XINQIDIAN_BY_GRADE } from './englishXinqidian'
 
 export const ENGLISH_WORDS: EnglishWord[] = [
   { en: 'father', zh: '爸爸', emoji: '👨', topic: 'family' },
@@ -65,7 +67,18 @@ export const ENGLISH_WORDS: EnglishWord[] = [
   { en: 'please', zh: '请', emoji: '😊', topic: 'talk' },
 ]
 
-export const ENGLISH_BY_EN = new Map(ENGLISH_WORDS.map((item) => [item.en.toLowerCase(), item]))
+const primaryWords = [...Object.values(XINQIDIAN_BY_GRADE), ...Object.values(PEP_BY_GRADE)].flatMap((book) =>
+  book ? [...book.up, ...book.down].flatMap((unit) => unit.words) : [],
+)
+
+const englishUnique = new Map<string, EnglishWord>()
+for (const item of [...ENGLISH_WORDS, ...primaryWords]) {
+  if (!englishUnique.has(item.en.toLowerCase())) englishUnique.set(item.en.toLowerCase(), item)
+}
+
+export const ENGLISH_BANK = [...englishUnique.values()]
+
+export const ENGLISH_BY_EN = englishUnique
 
 export const ENGLISH_SENTENCES: {
   prompt: string

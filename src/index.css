@@ -508,6 +508,55 @@ h1, h2 { margin: 0 0 8px; }
   border-color: rgba(183, 132, 255, 0.45);
   background: linear-gradient(155deg, rgba(64, 38, 118, 0.76), rgba(20, 31, 66, 0.88));
 }
+.island--amber {
+  border-color: rgba(246, 201, 94, 0.45);
+  background: linear-gradient(155deg, rgba(112, 78, 18, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--green {
+  border-color: rgba(47, 224, 166, 0.45);
+  background: linear-gradient(155deg, rgba(16, 84, 68, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--rose {
+  border-color: rgba(255, 143, 184, 0.45);
+  background: linear-gradient(155deg, rgba(112, 38, 72, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--gold {
+  border-color: rgba(255, 209, 102, 0.45);
+  background: linear-gradient(155deg, rgba(108, 82, 22, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--slate {
+  border-color: rgba(138, 160, 200, 0.45);
+  background: linear-gradient(155deg, rgba(42, 58, 92, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--violet {
+  border-color: rgba(196, 161, 255, 0.45);
+  background: linear-gradient(155deg, rgba(72, 48, 118, 0.76), rgba(20, 31, 66, 0.88));
+}
+.island--cyan {
+  border-color: rgba(67, 219, 255, 0.45);
+  background: linear-gradient(155deg, rgba(18, 76, 98, 0.75), rgba(20, 31, 66, 0.88));
+}
+.grade-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+.grade-chip {
+  border: 1px solid rgba(246, 201, 94, 0.28);
+  background: rgba(9, 17, 40, 0.55);
+  color: var(--ink-light);
+  border-radius: 999px;
+  min-height: 44px;
+  min-width: 72px;
+  padding: 8px 14px;
+  font-weight: 800;
+}
+.grade-chip.is-active {
+  background: linear-gradient(135deg, #ffd86f, #f4b233);
+  color: #2c1800;
+  border-color: #d48f12;
+}
 
 .footnote { text-align: center; color: var(--muted-light); font-size: 13px; margin-top: 16px; }
 
@@ -958,6 +1007,8 @@ h1, h2 { margin: 0 0 8px; }
   .lobby-intro h1 { font-size: 25px; }
   .roster-chips { grid-template-columns: 1fr 1fr; }
   .battle-deck, .island-grid, .game-grid, .choices, .choices.three { grid-template-columns: 1fr; }
+  .grade-switch { gap: 6px; }
+  .grade-chip { min-height: 44px; padding: 8px 12px; font-size: 14px; }
   .cta-ranked, .cta-daily { padding: 15px; }
   .subject-hero { flex-direction: column; align-items: flex-start; }
   .battle-strip { padding: 8px 10px; gap: 6px; }

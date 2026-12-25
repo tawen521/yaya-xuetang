@@ -145,6 +145,27 @@ export function bossForBattle(subject: Subject | 'daily', gameId: string): BossD
   if (subject === 'english') {
     return { name: '字母飞龙', tag: '英语峡谷守卫', emoji: '🦄', color: '#b784ff' }
   }
+  if (subject === 'morality') {
+    return { name: '品德守护者', tag: '道德峡谷守卫', emoji: '🛡️', color: '#f6c95e' }
+  }
+  if (subject === 'science') {
+    return { name: '实验魔像', tag: '科学峡谷守卫', emoji: '🧪', color: '#2fe0a6' }
+  }
+  if (subject === 'music') {
+    return { name: '节拍精灵', tag: '音乐峡谷守卫', emoji: '🎶', color: '#ff8fb8' }
+  }
+  if (subject === 'art') {
+    return { name: '调色巨龙', tag: '美术峡谷守卫', emoji: '🖌️', color: '#ffd166' }
+  }
+  if (subject === 'pe') {
+    return { name: '疾风裁判', tag: '体育峡谷守卫', emoji: '🏆', color: '#8aa0c8' }
+  }
+  if (subject === 'labor') {
+    return { name: '巧手工匠', tag: '劳动峡谷守卫', emoji: '🛠️', color: '#c4a1ff' }
+  }
+  if (subject === 'it') {
+    return { name: '数据守卫', tag: '信息峡谷守卫', emoji: '🛰️', color: '#43dbff' }
+  }
   return { name: '星光试炼兽', tag: '每日赏金守卫', emoji: '🦁', color: '#ffd166' }
 }
 
