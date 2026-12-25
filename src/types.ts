@@ -1,6 +1,8 @@
 export type Subject = 'chinese' | 'math' | 'english'
 export type Semester = 'up' | 'down'
 export type MathFocus = 'mix' | 'addsub' | 'mul' | 'div' | 'life'
+export type EnglishBook = 'xinqidian' | 'pep'
+export type SyncScope = 'unit' | 'review'
 export type ScreenName = 'home' | 'subject' | 'play' | 'result' | 'parent' | 'report'
 
 export type EnglishWord = {
@@ -46,6 +48,11 @@ export type Settings = {
   homeworkEnglish: EnglishWord[]
   mathFocus: MathFocus
   soundOn: boolean
+  chineseUnit: number
+  mathUnit: number
+  englishUnit: number
+  englishBook: EnglishBook
+  syncScope: SyncScope
 }
 
 export type SkillStat = {

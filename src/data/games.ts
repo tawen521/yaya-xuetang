@@ -8,12 +8,12 @@ export const GAMES: GameDef[] = [
   { id: 'synonym', subject: 'chinese', title: '近反义词', blurb: '找出意思相近或相反的词', emoji: '🔁' },
   { id: 'measure', subject: 'chinese', title: '量词搭配', blurb: '一条鱼、一朵花，量词要对', emoji: '🌸' },
   { id: 'read', subject: 'chinese', title: '阅读小侦探', blurb: '读短文，找出正确答案', emoji: '🕵️' },
-  { id: 'oral', subject: 'math', title: '口算冲刺', blurb: '100以内加减法，又快又准', emoji: '⚡' },
+  { id: 'oral', subject: 'math', title: '口算冲刺', blurb: '跟着当前单元练口算', emoji: '⚡' },
   { id: 'multiply', subject: 'math', title: '乘法口诀', blurb: '对上口诀，点亮乘法星', emoji: '✖️' },
   { id: 'divide', subject: 'math', title: '表内除法', blurb: '用乘法口诀来求商', emoji: '➗' },
   { id: 'compare', subject: 'math', title: '比大小', blurb: '比较数的大小，填上符号', emoji: '⚖️' },
   { id: 'story', subject: 'math', title: '应用题侦探', blurb: '读题、列式、解决问题', emoji: '🧩' },
-  { id: 'life', subject: 'math', title: '生活数学', blurb: '钟表、人民币、厘米和米', emoji: '🕒' },
+  { id: 'life', subject: 'math', title: '生活数学', blurb: '分类、方向、长度、时间和钟表', emoji: '📏' },
   { id: 'picture', subject: 'english', title: '看图选词', blurb: '看图选出正确的英语单词', emoji: '🖼️' },
   { id: 'listen', subject: 'english', title: '听音选词', blurb: '听一听，选出听到的单词', emoji: '🎧' },
   { id: 'zh2en', subject: 'english', title: '中英对对碰', blurb: '看到中文，选出英文', emoji: '🀄' },
@@ -37,6 +37,9 @@ export function gamesFor(subject: Subject): GameDef[] {
 export function gameById(id: string): GameDef | undefined {
   if (id === 'daily') {
     return { id: 'daily', subject: 'daily', title: '今日闯关', blurb: '语数英各练几题', emoji: '⭐' }
+  }
+  if (id === 'unit') {
+    return { id: 'unit', subject: 'daily', title: '本单元闯关', blurb: '跟着课本当前单元练', emoji: '📘' }
   }
   return GAMES.find((game) => game.id === id)
 }

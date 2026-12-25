@@ -5,7 +5,12 @@ function audio(): AudioContext | null {
   const Ctor = window.AudioContext || (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
   if (!Ctor) return null
   if (!ctx) ctx = new Ctor()
+  if (ctx.state === 'suspended') void ctx.resume()
   return ctx
+}
+
+export function unlockAudio() {
+  audio()
 }
 
 function tone(freq: number, duration: number, type: OscillatorType, gainValue: number) {

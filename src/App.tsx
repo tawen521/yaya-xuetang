@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { Mascot } from './components/Mascot'
 import { GAMES, SUBJECT_META, gameById, gamesFor } from './data/games'
 import { HANZI_BY_CHAR } from './data/chinese'
+import { ENGLISH_BOOKS, chineseUnits, englishUnits, mathUnits } from './data/textbook'
 import { buildRound, parseHomeworkChars, parseHomeworkEnglish, subjectLabel } from './lib/questions'
+import { textbookSummary } from './lib/sync'
 import { playCorrect, playTap, playWrong } from './lib/sound'
 import { speak, stopSpeak } from './lib/speech'
 import {
@@ -92,12 +94,14 @@ export default function App() {
           settings={settings}
           progress={progress}
           onDaily={() => setScreen({ name: 'play', gameId: 'daily' })}
+          onUnit={() => setScreen({ name: 'play', gameId: 'unit' })}
           onSubject={(subject) => setScreen({ name: 'subject', subject })}
         />
       )}
       {screen.name === 'subject' && (
         <SubjectScreen
           subject={screen.subject}
+          settings={settings}
           onBack={goHome}
           onPlay={(gameId) => setScreen({ name: 'play', gameId })}
         />
@@ -136,7 +140,8 @@ function HoldButton({ label, onHold }: { label: string; onHold: () => void }) {
   const timer = useRef<number | null>(null)
   const [holding, setHolding] = useState(false)
 
-  function start() {
+  function start(event: PointerEvent<HTMLButtonElement>) {
+    event.currentTarget.setPointerCapture(event.pointerId)
     setHolding(true)
     timer.current = window.setTimeout(() => {
       setHolding(false)
@@ -155,7 +160,8 @@ function HoldButton({ label, onHold }: { label: string; onHold: () => void }) {
       type="button"
       onPointerDown={start}
       onPointerUp={cancel}
-      onPointerLeave={cancel}
+      onPointerCancel={cancel}
+      onContextMenu={(event) => event.preventDefault()}
     >
       {holding ? '继续按住' : label}
     </button>
@@ -166,13 +172,16 @@ function HomeScreen({
   settings,
   progress,
   onDaily,
+  onUnit,
   onSubject,
 }: {
   settings: Settings
   progress: Progress
   onDaily: () => void
+  onUnit: () => void
   onSubject: (subject: Subject) => void
 }) {
+  const sync = textbookSummary(settings)
   const todayCount = progress.sessions.filter((item) => {
     const date = new Date(item.at)
     const now = new Date()
@@ -183,18 +192,28 @@ function HomeScreen({
     <main className="page">
       <section className="hero card">
         <div>
-          <p className="eyebrow">{settings.semester === 'up' ? '二年级上学期' : '二年级下学期'}</p>
+          <p className="eyebrow">{settings.semester === 'up' ? '二年级上册' : '二年级下册'} · {sync.scope}</p>
           <h1>你好，{greetingName(settings)}！</h1>
-          <p className="lead">今天也来闯三座小岛：识字、口算、英语单词。老师布置的内容，可以请家长贴进“家长”页。</p>
+          <p className="lead">练习会跟着课本当前单元走。老师这周教到哪一单元，请家长在“家长”页选好。</p>
         </div>
         <Mascot mood="cheer" />
+      </section>
+
+      <section className="sync card">
+        <strong>课本同步</strong>
+        <p>语文：{sync.chinese}</p>
+        <p>数学：{sync.math}</p>
+        <p>英语：{sync.english}</p>
+        <button className="primary" type="button" onClick={onUnit}>
+          开始本单元闯关
+        </button>
       </section>
 
       <button className="daily card" type="button" onClick={onDaily}>
         <span className="daily-emoji">⭐</span>
         <span>
           <strong>今日闯关</strong>
-          <em>语文、数学、英语各练几题，大约 3 分钟</em>
+          <em>按当前课本单元，语数英各练几题</em>
         </span>
         <span className="go">开始</span>
       </button>
@@ -224,14 +243,18 @@ function HomeScreen({
 
 function SubjectScreen({
   subject,
+  settings,
   onBack,
   onPlay,
 }: {
   subject: Subject
+  settings: Settings
   onBack: () => void
   onPlay: (gameId: string) => void
 }) {
   const meta = SUBJECT_META[subject]
+  const sync = textbookSummary(settings)
+  const unitText = subject === 'chinese' ? sync.chinese : subject === 'math' ? sync.math : sync.english
   return (
     <main className="page">
       <button className="back" type="button" onClick={onBack}>
@@ -241,7 +264,8 @@ function SubjectScreen({
         <span>{meta.emoji}</span>
         <div>
           <h1>{meta.title}</h1>
-          <p>{meta.subtitle}。选一个游戏，每局 8 题。</p>
+          <p>{unitText}</p>
+          <p>{meta.subtitle}。题目跟着这个单元走，每局 8 题。</p>
         </div>
       </section>
       <section className="game-grid">
@@ -278,13 +302,27 @@ function PlayScreen({
   const [answers, setAnswers] = useState<string[]>([])
   const lockRef = useRef(false)
   const question = questions[index]
-  const currentAnswer = question.input === 'spell' ? picked.join('') : typed
+  const currentAnswer = question ? (question.input === 'spell' ? picked.join('') : typed) : ''
 
   useEffect(() => {
-    if (question.speak && question.skill === '听音选词') {
+    if (question?.speak && question.skill === '听音选词') {
       speak(question.speak, question.speakLang)
     }
   }, [question])
+
+  if (!question) {
+    return (
+      <main className="page">
+        <button className="back" type="button" onClick={onExit}>
+          ← 离开
+        </button>
+        <section className="card parent">
+          <h1>这一局还没准备好</h1>
+          <p>请回到家长页，确认课本单元后再试一次。</p>
+        </section>
+      </main>
+    )
+  }
 
   function resetQuestionState() {
     lockRef.current = false
@@ -544,7 +582,7 @@ function ParentScreen({
       </button>
       <section className="card parent">
         <h1>家长页</h1>
-        <p>把老师这周布置的生字和英语单词贴进来。哪怕只贴几个，孩子玩游戏时也会优先练到；不够一局时，会再用二年级常见内容补齐。</p>
+        <p>先选孩子正在学的课本单元，游戏就会跟着老师的进度走。如果老师另外布置了生字或单词，也可以再贴进来，系统会优先练这些内容。</p>
         <label>
           孩子的名字
           <input
@@ -558,7 +596,13 @@ function ParentScreen({
           <select
             value={settings.semester}
             onChange={(event) =>
-              onChange({ ...settings, semester: event.target.value === 'down' ? 'down' : 'up' })
+              onChange({
+                ...settings,
+                semester: event.target.value === 'down' ? 'down' : 'up',
+                chineseUnit: 1,
+                mathUnit: 1,
+                englishUnit: 1,
+              })
             }
           >
             <option value="up">二年级上册</option>
@@ -566,21 +610,70 @@ function ParentScreen({
           </select>
         </label>
         <label>
-          数学重点
+          同步范围
           <select
-            value={settings.mathFocus}
+            value={settings.syncScope}
+            onChange={(event) =>
+              onChange({ ...settings, syncScope: event.target.value === 'review' ? 'review' : 'unit' })
+            }
+          >
+            <option value="unit">只练当前单元</option>
+            <option value="review">复习到当前单元</option>
+          </select>
+        </label>
+        <label>
+          语文当前单元
+          <select
+            value={Math.min(settings.chineseUnit, chineseUnits(settings.semester).length)}
+            onChange={(event) => onChange({ ...settings, chineseUnit: Number(event.target.value) })}
+          >
+            {chineseUnits(settings.semester).map((unit) => (
+              <option key={unit.unit} value={unit.unit}>
+                {unit.title}（{unit.lessons.join('、')}）
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          数学当前单元
+          <select
+            value={Math.min(settings.mathUnit, mathUnits(settings.semester).length)}
+            onChange={(event) => onChange({ ...settings, mathUnit: Number(event.target.value) })}
+          >
+            {mathUnits(settings.semester).map((unit) => (
+              <option key={unit.unit} value={unit.unit}>
+                {unit.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          英语教材
+          <select
+            value={settings.englishBook}
             onChange={(event) =>
               onChange({
                 ...settings,
-                mathFocus: event.target.value as Settings['mathFocus'],
+                englishBook: event.target.value === 'pep' ? 'pep' : 'xinqidian',
+                englishUnit: 1,
               })
             }
           >
-            <option value="mix">综合练习</option>
-            <option value="addsub">100以内加减</option>
-            <option value="mul">乘法口诀</option>
-            <option value="div">表内除法</option>
-            <option value="life">时间、人民币、长度</option>
+            <option value="xinqidian">{ENGLISH_BOOKS.xinqidian.name}</option>
+            <option value="pep">{ENGLISH_BOOKS.pep.name}</option>
+          </select>
+        </label>
+        <label>
+          英语当前单元
+          <select
+            value={Math.min(settings.englishUnit, englishUnits(settings.englishBook, settings.semester).length)}
+            onChange={(event) => onChange({ ...settings, englishUnit: Number(event.target.value) })}
+          >
+            {englishUnits(settings.englishBook, settings.semester).map((unit) => (
+              <option key={unit.unit} value={unit.unit}>
+                {unit.title}
+              </option>
+            ))}
           </select>
         </label>
         <label>

@@ -2,8 +2,15 @@ import { HANZI_BANK, HANZI_BY_CHAR, MEASURE_WORDS, SYNONYMS } from '../data/chin
 import { ENGLISH_BY_EN, ENGLISH_SENTENCES, ENGLISH_WORDS } from '../data/english'
 import { POEMS } from '../data/poems'
 import { READINGS } from '../data/reading'
-import type { EnglishWord, Hanzi, MathFocus, Question, Semester, Settings, Subject } from '../types'
+import type { EnglishWord, Hanzi, Question, Settings, Subject } from '../types'
 import { pick, pickMany, randInt, shuffle, uniqueChoices } from './random'
+import {
+  mathProfile,
+  syncedEnglishSentences,
+  syncedEnglishWords,
+  syncedHanzi,
+  syncedPoems,
+} from './sync'
 
 const ROUND = 8
 
@@ -24,38 +31,63 @@ function recognizedHomeworkHanzi(settings: Settings): Hanzi[] {
   return found
 }
 
+function unitHanzi(settings: Settings): Hanzi[] {
+  const unit = syncedHanzi(settings)
+  return unit.length >= 4 ? unit : HANZI_BANK
+}
+
 function homeworkHanzi(settings: Settings): Hanzi[] {
   const found = recognizedHomeworkHanzi(settings)
-  if (found.length === 0) return HANZI_BANK
-  const extras = HANZI_BANK.filter((item) => !found.some((entry) => entry.char === item.char))
+  const base = unitHanzi(settings)
+  if (found.length === 0) return base
+  const extras = base.filter((item) => !found.some((entry) => entry.char === item.char))
   return [...found, ...extras]
 }
 
 function pickHanzi(settings: Settings, count: number): Hanzi[] {
   const homework = recognizedHomeworkHanzi(settings)
-  if (homework.length === 0) return pickMany(HANZI_BANK, count)
+  const unit = unitHanzi(settings)
+  if (homework.length === 0) return fillPick(unit, count)
   const chosen = pickMany(homework, Math.min(count, homework.length))
   if (chosen.length >= count) return chosen
-  const extras = HANZI_BANK.filter((item) => !homework.some((entry) => entry.char === item.char))
-  return [...chosen, ...pickMany(extras, count - chosen.length)]
+  const extras = unit.filter((item) => !homework.some((entry) => entry.char === item.char))
+  return [...chosen, ...fillPick(extras.length ? extras : unit, count - chosen.length)]
+}
+
+function unitEnglish(settings: Settings): EnglishWord[] {
+  const unit = syncedEnglishWords(settings)
+  return unit.length >= 4 ? unit : ENGLISH_WORDS
 }
 
 function englishPool(settings: Settings): EnglishWord[] {
-  if (settings.homeworkEnglish.length === 0) return ENGLISH_WORDS
-  const extras = ENGLISH_WORDS.filter(
+  const base = unitEnglish(settings)
+  if (settings.homeworkEnglish.length === 0) return base
+  const extras = base.filter(
     (item) => !settings.homeworkEnglish.some((entry) => entry.en === item.en),
   )
   return [...settings.homeworkEnglish, ...extras]
 }
 
+function choicePool(primary: string[], fallback: string[]) {
+  const unique = [...new Set(primary)]
+  return unique.length >= 4 ? unique : [...unique, ...fallback]
+}
+
+function fillPick<T>(items: T[], count: number): T[] {
+  if (items.length === 0) return []
+  const chosen = pickMany(items, Math.min(count, items.length))
+  while (chosen.length < count) chosen.push(pick(items))
+  return chosen
+}
+
 function pickEnglish(settings: Settings, count: number): EnglishWord[] {
-  if (settings.homeworkEnglish.length === 0) return pickMany(ENGLISH_WORDS, count)
-  const chosen = pickMany(settings.homeworkEnglish, Math.min(count, settings.homeworkEnglish.length))
+  const homework = settings.homeworkEnglish
+  const unit = unitEnglish(settings)
+  if (homework.length === 0) return fillPick(unit, count)
+  const chosen = pickMany(homework, Math.min(count, homework.length))
   if (chosen.length >= count) return chosen
-  const extras = ENGLISH_WORDS.filter(
-    (item) => !settings.homeworkEnglish.some((entry) => entry.en === item.en),
-  )
-  return [...chosen, ...pickMany(extras, count - chosen.length)]
+  const extras = unit.filter((item) => !homework.some((entry) => entry.en === item.en))
+  return [...chosen, ...fillPick(extras.length ? extras : unit, count - chosen.length)]
 }
 
 const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九']
@@ -73,8 +105,9 @@ function koujue(a: number, b: number): string {
   return ones ? `${head}${CN_NUM[tens]}十${CN_NUM[ones]}` : `${head}${CN_NUM[tens]}十`
 }
 
-function poemsFor(semester: Semester) {
-  return POEMS.filter((poem) => poem.semester === semester || poem.semester === 'both')
+function poemsFor(settings: Settings) {
+  const titles = syncedPoems(settings)
+  return POEMS.filter((poem) => titles.includes(poem.title))
 }
 
 function chinesePinyin(settings: Settings, count: number): Question[] {
@@ -88,7 +121,10 @@ function chinesePinyin(settings: Settings, count: number): Question[] {
     speakLang: 'zh-CN',
     choices: uniqueChoices(
       item.char,
-      bank.map((entry) => entry.char),
+      choicePool(
+        bank.map((entry) => entry.char),
+        HANZI_BANK.map((entry) => entry.char),
+      ),
     ),
     answer: item.char,
     explain: `${item.pinyin} 是“${item.char}”，可以组词：${item.words.join('、')}`,
@@ -107,7 +143,10 @@ function chineseReadChar(settings: Settings, count: number): Question[] {
     speakLang: 'zh-CN',
     choices: uniqueChoices(
       item.pinyin,
-      bank.map((entry) => entry.pinyin),
+      choicePool(
+        bank.map((entry) => entry.pinyin),
+        HANZI_BANK.map((entry) => entry.pinyin),
+      ),
     ),
     answer: item.pinyin,
     explain: `“${item.char}”读 ${item.pinyin}。`,
@@ -131,7 +170,10 @@ function chineseWords(settings: Settings, count: number): Question[] {
   return items.map((item, index) => {
     const answer = pick(item.words)
     const distractors = shuffle(
-      bank.flatMap((entry) => entry.words).filter((word) => !word.includes(item.char)),
+      choicePool(
+        bank.flatMap((entry) => entry.words),
+        HANZI_BANK.flatMap((entry) => entry.words),
+      ).filter((word) => !word.includes(item.char)),
     )
     return {
       id: qid('words', index),
@@ -149,7 +191,13 @@ function chineseWords(settings: Settings, count: number): Question[] {
 }
 
 function chinesePoem(settings: Settings, count: number): Question[] {
-  const poems = poemsFor(settings.semester)
+  const poems = poemsFor(settings)
+  if (poems.length === 0) {
+    return chinesePinyin(settings, count).map((question) => ({
+      ...question,
+      skill: '本单元识字',
+    }))
+  }
   const lines = shuffle(poems.flatMap((poem) => poem.lines.map((line) => ({ poem, line }))))
   const questions: Question[] = []
   for (const item of lines) {
@@ -226,6 +274,102 @@ function chineseRead(count: number): Question[] {
   }))
 }
 
+function oralQuestion(index: number, oral: string = 'addsub'): Question {
+  if (oral === 'hundreds') {
+    const a = randInt(2, 8) * 100
+    const b = randInt(1, 9) * 100
+    if (pick([true, false]) && a + b <= 1000) {
+      return {
+        id: qid('oral', index),
+        skill: '整百加减',
+        prompt: `${a} + ${b} = ?`,
+        visual: '➕',
+        answer: String(a + b),
+        explain: `${a} + ${b} = ${a + b}。先把几个百加起来。`,
+        input: 'number',
+      }
+    }
+    const left = Math.max(a, b + 100)
+    const right = Math.min(a, b)
+    return {
+      id: qid('oral', index),
+      skill: '整百加减',
+      prompt: `${left} − ${right} = ?`,
+      visual: '➖',
+      answer: String(left - right),
+      explain: `${left} − ${right} = ${left - right}。先把几个百减掉。`,
+      input: 'number',
+    }
+  }
+  if (oral === 'wan') {
+    const a = randInt(1200, 6800)
+    const b = randInt(1100, 9999 - a)
+    if (pick([true, false])) {
+      return {
+        id: qid('oral', index),
+        skill: '万以内加法',
+        prompt: `${a} + ${b} = ?`,
+        visual: '➕',
+        answer: String(a + b),
+        explain: `${a} + ${b} = ${a + b}。相同数位对齐，从个位加起。`,
+        input: 'number',
+      }
+    }
+    const left = randInt(3500, 9800)
+    const right = randInt(1200, left - 200)
+    return {
+      id: qid('oral', index),
+      skill: '万以内减法',
+      prompt: `${left} − ${right} = ?`,
+      visual: '➖',
+      answer: String(left - right),
+      explain: `${left} − ${right} = ${left - right}。相同数位对齐，不够减就向前一位借1。`,
+      input: 'number',
+    }
+  }
+  if (oral === 'muladd') {
+    const a = randInt(2, 9)
+    const b = randInt(2, 9)
+    const c = randInt(2, 9)
+    if (pick([true, false])) {
+      return {
+        id: qid('oral', index),
+        skill: '乘加',
+        prompt: `${a} × ${b} + ${c} = ?`,
+        visual: '✖️',
+        answer: String(a * b + c),
+        explain: `先算 ${a} × ${b} = ${a * b}，再加 ${c}，得 ${a * b + c}。`,
+        input: 'number',
+      }
+    }
+    const product = a * b
+    const sub = randInt(1, Math.max(1, product - 1))
+    return {
+      id: qid('oral', index),
+      skill: '乘减',
+      prompt: `${a} × ${b} − ${sub} = ?`,
+      visual: '✖️',
+      answer: String(product - sub),
+      explain: `先算 ${a} × ${b} = ${product}，再减 ${sub}，得 ${product - sub}。`,
+      input: 'number',
+    }
+  }
+  if (oral === 'times') {
+    const a = randInt(2, 9)
+    const b = randInt(2, 6)
+    return {
+      id: qid('oral', index),
+      skill: '倍',
+      prompt: `${a}的${b}倍是多少？`,
+      visual: '✖️',
+      answer: String(a * b),
+      explain: `求一个数的几倍用乘法：${a} × ${b} = ${a * b}。`,
+      input: 'number',
+    }
+  }
+  return addSubQuestion(index)
+}
+
 function addSubQuestion(index: number): Question {
   const kind = pick(['add', 'sub', 'mix'] as const)
   if (kind === 'add') {
@@ -269,9 +413,9 @@ function addSubQuestion(index: number): Question {
   }
 }
 
-function multiplyQuestion(index: number, pair?: [number, number]): Question {
-  const a = pair?.[0] ?? randInt(2, 9)
-  const b = pair?.[1] ?? randInt(2, 9)
+function multiplyQuestion(index: number, pair?: [number, number], max = 9): Question {
+  const a = pair?.[0] ?? randInt(2, max)
+  const b = pair?.[1] ?? randInt(2, max)
   const product = a * b
   const wrong = uniqueChoices(
     String(product),
@@ -290,9 +434,32 @@ function multiplyQuestion(index: number, pair?: [number, number]): Question {
   }
 }
 
-function divideQuestion(index: number, pair?: [number, number]): Question {
-  const b = pair?.[0] ?? randInt(2, 9)
-  const q = pair?.[1] ?? randInt(2, 9)
+function divideQuestion(index: number, pair?: [number, number], max = 9, remainder = false): Question {
+  const b = pair?.[0] ?? randInt(2, max)
+  const q = pair?.[1] ?? randInt(2, max)
+  if (remainder) {
+    const rem = randInt(1, Math.max(1, b - 1))
+    const a = b * q + rem
+    const answer = `${q}余${rem}`
+    const choices = uniqueChoices(answer, [
+      `${q}余${rem}`,
+      `${q}余${Math.max(0, rem - 1)}`,
+      `${q + 1}余${rem}`,
+      `${Math.max(1, q - 1)}余${rem}`,
+      `${q}余0`,
+    ])
+    return {
+      id: qid('div', index),
+      skill: '有余数除法',
+      prompt: `${a} ÷ ${b} = ?`,
+      hint: '先想乘法口诀，再看余数',
+      visual: '➗',
+      choices,
+      answer,
+      explain: `${b} × ${q} = ${b * q}，还余 ${rem}，所以 ${a} ÷ ${b} = ${q} 余 ${rem}。`,
+      input: 'choice',
+    }
+  }
   const a = b * q
   return {
     id: qid('div', index),
@@ -306,10 +473,10 @@ function divideQuestion(index: number, pair?: [number, number]): Question {
   }
 }
 
-function compareQuestion(index: number): Question {
-  const left = randInt(120, 9800)
-  const delta = pick([-120, -15, 0, 18, 240])
-  const right = Math.max(10, left + delta)
+function compareQuestion(index: number, max = 9800): Question {
+  const left = randInt(Math.min(20, max), max)
+  const delta = pick([-120, -15, 0, 18, 240].map((item) => Math.sign(item) * Math.min(Math.abs(item), Math.max(3, Math.floor(max / 20)))))
+  const right = Math.max(1, Math.min(max, left + delta))
   const answer = left === right ? '=' : left > right ? '>' : '<'
   return {
     id: qid('compare', index),
@@ -324,8 +491,12 @@ function compareQuestion(index: number): Question {
   }
 }
 
-function storyQuestion(index: number): Question {
-  const kind = pick(['more', 'less', 'mul', 'div'] as const)
+function storyQuestion(index: number, settings?: Settings): Question {
+  const profile = settings ? mathProfile(settings) : null
+  const kinds: Array<'more' | 'less' | 'mul' | 'div'> = ['more', 'less']
+  if (!profile || profile.hasMul) kinds.push('mul')
+  if (!profile || profile.hasDiv) kinds.push('div')
+  const kind = pick(kinds)
   if (kind === 'more') {
     const a = randInt(12, 36)
     const b = randInt(5, 18)
@@ -379,8 +550,128 @@ function storyQuestion(index: number): Question {
   }
 }
 
-function lifeQuestion(index: number): Question {
-  const kind = pick(['clock', 'money', 'length'] as const)
+function lifeQuestion(
+  index: number,
+  kinds: Array<'length' | 'time' | 'money' | 'mass' | 'angle' | 'direction' | 'classify' | 'body'> = ['length', 'time', 'money'],
+): Question {
+  const mapped = kinds.map((kind) =>
+    kind === 'time' ? 'clock' : kind === 'length' ? 'length' : kind === 'mass' ? 'mass' : kind === 'angle' ? 'angle' : kind === 'direction' ? 'direction' : kind === 'classify' ? 'classify' : kind === 'body' ? 'body' : 'money',
+  )
+  const kind = pick(mapped.length ? mapped : (['clock', 'money', 'length'] as const))
+  if (kind === 'classify') {
+    const item = pick([
+      { prompt: '下面哪一个和其他三个不是一类？', answer: '汽车', choices: ['苹果', '香蕉', '梨', '汽车'], explain: '苹果、香蕉、梨都是水果，汽车不是。' },
+      { prompt: '下面哪一个和其他三个不是一类？', answer: '书包', choices: ['猫', '狗', '鸟', '书包'], explain: '猫、狗、鸟都是动物，书包不是。' },
+      { prompt: '整理学具时，铅笔应该和哪一类放在一起？', answer: '尺子', choices: ['尺子', '苹果', '袜子', '树叶'], explain: '铅笔和尺子都是学习用品。' },
+      { prompt: '下面哪一个和其他三个不是一类？', answer: '桌子', choices: ['圆形', '三角形', '正方形', '桌子'], explain: '圆形、三角形、正方形都是图形，桌子不是。' },
+      { prompt: '下面哪一个和其他三个不是一类？', answer: '牛奶', choices: ['上衣', '裤子', '裙子', '牛奶'], explain: '上衣、裤子、裙子都是衣服，牛奶不是。' },
+      { prompt: '把物品分类时，应先确定什么？', answer: '分类标准', choices: ['分类标准', '随便放', '只看颜色', '只看大小'], explain: '分类前要先确定按什么标准来分。' },
+      { prompt: '下面哪一个和其他三个不是一类？', answer: '飞机', choices: ['太阳', '月亮', '星星', '飞机'], explain: '太阳、月亮、星星都在天上，飞机是交通工具。' },
+      { prompt: '整理图书时，故事书应该和哪一类放在一起？', answer: '绘本', choices: ['绘本', '香蕉', '鞋子', '水杯'], explain: '故事书和绘本都是书。' },
+    ])
+    return {
+      id: qid('life', index),
+      skill: '分类与整理',
+      prompt: item.prompt,
+      visual: '📦',
+      choices: shuffle(item.choices),
+      answer: item.answer,
+      explain: item.explain,
+      input: 'choice',
+    }
+  }
+  if (kind === 'direction') {
+    const item = pick([
+      { prompt: '太阳从哪边升起？', answer: '东方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '面向北，右手边是哪一边？', answer: '东方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '面向东，前面是哪一边？', answer: '东方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '太阳从哪边落下？', answer: '西方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '面向南，后面是哪一边？', answer: '北方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '面向西，左手边是哪一边？', answer: '南方', choices: ['东方', '西方', '南方', '北方'] },
+      { prompt: '地图上通常哪一边是北方？', answer: '上方', choices: ['上方', '下方', '左边', '右边'] },
+      { prompt: '面向北，前面是哪一边？', answer: '北方', choices: ['东方', '西方', '南方', '北方'] },
+    ])
+    return {
+      id: qid('life', index),
+      skill: '认识方向',
+      prompt: item.prompt,
+      visual: '🧭',
+      choices: shuffle(item.choices),
+      answer: item.answer,
+      explain: '早上太阳从东方升起。面向北时，右手边是东方。',
+      input: 'choice',
+    }
+  }
+  if (kind === 'body') {
+    const item = pick([
+      { prompt: '量课桌的长度，用哪一种方法更合适？', answer: '用尺子量', choices: ['用尺子量', '用拃随便估', '用眼睛看', '用脚步跳'] },
+      { prompt: '小朋友的一拃大约有多长？', answer: '约10厘米', choices: ['约10厘米', '约1米', '约1毫米', '约10米'] },
+      { prompt: '教室门的高度更接近？', answer: '约2米', choices: ['约2米', '约2厘米', '约20厘米', '约20米'] },
+      { prompt: '小朋友走一步，大约有多长？', answer: '约50厘米', choices: ['约50厘米', '约5厘米', '约5米', '约50米'] },
+      { prompt: '量铅笔的长度，用什么最合适？', answer: '尺子', choices: ['尺子', '体温计', '钟表', '秤'] },
+      { prompt: '一度大约相当于身体的哪一段？', answer: '两臂伸开', choices: ['两臂伸开', '一根手指', '一只脚', '一拃'] },
+      { prompt: '课桌的高度更接近？', answer: '约70厘米', choices: ['约70厘米', '约7厘米', '约7米', '约70米'] },
+      { prompt: '用身体估长度后，还应该怎样做？', answer: '再用尺子量一量', choices: ['再用尺子量一量', '不用再量', '只用眼睛看', '随便猜一个数'] },
+    ])
+    return {
+      id: qid('life', index),
+      skill: '身体上的尺子',
+      prompt: item.prompt,
+      visual: '✋',
+      choices: shuffle(item.choices),
+      answer: item.answer,
+      explain: '身体上的尺子可以估一估，精确测量还是要用尺子。',
+      input: 'choice',
+    }
+  }
+  if (kind === 'angle') {
+    const item = pick([
+      { prompt: '比直角小的角叫什么？', answer: '锐角' },
+      { prompt: '三角板上最大的那个角通常是什么角？', answer: '直角' },
+      { prompt: '比直角大的角叫什么？', answer: '钝角' },
+    ])
+    return {
+      id: qid('life', index),
+      skill: '认识角',
+      prompt: item.prompt,
+      visual: '📐',
+      choices: shuffle(['锐角', '直角', '钝角']),
+      answer: item.answer,
+      explain: '比直角小的是锐角，三角板上最大的角通常是直角，比直角大的是钝角。',
+      input: 'choice',
+    }
+  }
+  if (kind === 'mass') {
+    const kg = randInt(1, 5)
+    if (pick([true, false])) {
+      return {
+        id: qid('life', index),
+        skill: '克和千克',
+        prompt: `${kg}千克 = ? 克`,
+        hint: '1千克=1000克',
+        visual: '⚖️',
+        answer: String(kg * 1000),
+        explain: `${kg}千克就是${kg * 1000}克。`,
+        input: 'number',
+      }
+    }
+    const item = pick([
+      { name: '一个鸡蛋', value: '约50克' },
+      { name: '一袋盐', value: '约500克' },
+      { name: '一袋大米', value: '约5千克' },
+      { name: '一名小学生', value: '约25千克' },
+    ])
+    return {
+      id: qid('life', index),
+      skill: '克和千克',
+      prompt: `${item.name}更接近？`,
+      visual: '⚖️',
+      choices: shuffle(['约50克', '约500克', '约5千克', '约25千克']),
+      answer: item.value,
+      explain: `${item.name}大约是${item.value}。`,
+      input: 'choice',
+    }
+  }
   if (kind === 'clock') {
     const hour = randInt(1, 12)
     const minute = pick([0, 5, 10, 15, 20, 30, 40, 45, 50])
@@ -455,12 +746,14 @@ function lifeQuestion(index: number): Question {
   }
 }
 
-function uniqueFactPairs(count: number): [number, number][] {
+function uniqueFactPairs(count: number, max = 9): [number, number][] {
   const pairs: [number, number][] = []
-  for (let a = 2; a <= 9; a += 1) {
-    for (let b = a; b <= 9; b += 1) pairs.push([a, b])
+  for (let a = 2; a <= max; a += 1) {
+    for (let b = a; b <= max; b += 1) pairs.push([a, b])
   }
-  return pickMany(pairs, count).map(([a, b]) => (Math.random() < 0.5 ? [a, b] : [b, a]))
+  const picked = pickMany(pairs, Math.min(count, pairs.length))
+  while (picked.length < count) picked.push(pick(pairs))
+  return picked.map(([a, b]) => (Math.random() < 0.5 ? [a, b] : [b, a]))
 }
 
 function uniqueQuestions(count: number, make: (index: number) => Question): Question[] {
@@ -470,22 +763,26 @@ function uniqueQuestions(count: number, make: (index: number) => Question): Ques
   while (questions.length < count && guard < count * 20) {
     const question = make(questions.length)
     guard += 1
-    if (seen.has(question.prompt)) continue
-    seen.add(question.prompt)
+    const key = `${question.prompt}|${question.answer}`
+    if (seen.has(key)) continue
+    seen.add(key)
     questions.push(question)
   }
   while (questions.length < count) questions.push(make(questions.length))
   return questions
 }
 
-function mathRound(focus: MathFocus, count: number): Question[] {
+function mathRound(settings: Settings, count: number): Question[] {
+  const profile = mathProfile(settings)
   const makers: Array<(index: number) => Question> = []
-  if (focus === 'addsub' || focus === 'mix') makers.push(addSubQuestion, storyQuestion)
-  if (focus === 'mul' || focus === 'mix') makers.push((index) => multiplyQuestion(index))
-  if (focus === 'div' || focus === 'mix') makers.push((index) => divideQuestion(index))
-  if (focus === 'life' || focus === 'mix') makers.push(lifeQuestion, compareQuestion)
-  if (makers.length === 0) makers.push(addSubQuestion)
-  return uniqueQuestions(count, (index) => pick(makers)(index))
+  if (profile.hasOral) makers.push((index) => oralQuestion(index, profile.oral))
+  if (profile.games.includes('story')) makers.push((index) => storyQuestion(index, settings))
+  if (profile.hasMul) makers.push((index) => multiplyQuestion(index, undefined, profile.mulMax))
+  if (profile.hasDiv) makers.push((index) => divideQuestion(index, undefined, profile.divMax, profile.remainder))
+  if (profile.games.includes('life')) makers.push((index) => lifeQuestion(index, profile.life))
+  if (profile.games.includes('compare')) makers.push((index) => compareQuestion(index, profile.compareMax))
+  if (makers.length === 0) makers.push((index) => oralQuestion(index, profile.oral))
+  return uniqueQuestions(count, (index) => makers[index % makers.length](index))
 }
 
 function englishPicture(settings: Settings, count: number): Question[] {
@@ -499,7 +796,10 @@ function englishPicture(settings: Settings, count: number): Question[] {
     speakLang: 'en-US',
     choices: uniqueChoices(
       item.en,
-      pool.map((entry) => entry.en),
+      choicePool(
+        pool.map((entry) => entry.en),
+        ENGLISH_WORDS.map((entry) => entry.en),
+      ),
     ),
     answer: item.en,
     explain: `${item.emoji} 是 ${item.en}，意思是${item.zh}。`,
@@ -518,7 +818,10 @@ function englishListen(settings: Settings, count: number): Question[] {
     speakLang: 'en-US',
     choices: uniqueChoices(
       item.en,
-      pool.map((entry) => entry.en),
+      choicePool(
+        pool.map((entry) => entry.en),
+        ENGLISH_WORDS.map((entry) => entry.en),
+      ),
     ),
     answer: item.en,
     explain: `听到的是 ${item.en}，意思是${item.zh}。`,
@@ -537,7 +840,10 @@ function englishZh2En(settings: Settings, count: number): Question[] {
     speakLang: 'en-US',
     choices: uniqueChoices(
       item.en,
-      pool.map((entry) => entry.en),
+      choicePool(
+        pool.map((entry) => entry.en),
+        ENGLISH_WORDS.map((entry) => entry.en),
+      ),
     ),
     answer: item.en,
     explain: `${item.zh} 是 ${item.en}。`,
@@ -546,15 +852,18 @@ function englishZh2En(settings: Settings, count: number): Question[] {
 }
 
 function englishSpell(settings: Settings, count: number): Question[] {
-  const pool = englishPool(settings).filter((item) => item.en.length <= 7 && /^[a-z]+$/i.test(item.en))
-  const homework = settings.homeworkEnglish.filter((item) => item.en.length <= 7 && /^[a-z]+$/i.test(item.en))
+  const spellable = (item: EnglishWord) => item.en.length <= 7 && /^[a-z]+$/i.test(item.en)
+  const pool = englishPool(settings).filter(spellable)
+  const fallback = ENGLISH_WORDS.filter(spellable)
+  const source = pool.length > 0 ? pool : fallback
+  const homework = settings.homeworkEnglish.filter(spellable)
   const picked =
     homework.length === 0
-      ? pickMany(pool, count)
+      ? fillPick(source, count)
       : [
           ...pickMany(homework, Math.min(count, homework.length)),
-          ...pickMany(
-            pool.filter((item) => !homework.some((entry) => entry.en === item.en)),
+          ...fillPick(
+            source.filter((item) => !homework.some((entry) => entry.en === item.en)),
             Math.max(0, count - Math.min(count, homework.length)),
           ),
         ]
@@ -572,8 +881,10 @@ function englishSpell(settings: Settings, count: number): Question[] {
   }))
 }
 
-function englishSentence(count: number): Question[] {
-  return pickMany(ENGLISH_SENTENCES, count).map((item, index) => ({
+function englishSentence(settings: Settings, count: number): Question[] {
+  const sentences = syncedEnglishSentences(settings)
+  const pool = sentences.length > 0 ? sentences : ENGLISH_SENTENCES
+  return fillPick(pool, count).map((item, index) => ({
     id: qid('sentence', index),
     skill: '句子填空',
     prompt: item.prompt,
@@ -605,17 +916,27 @@ export function buildRound(gameId: string, settings: Settings): Question[] {
     case 'read':
       return chineseRead(ROUND)
     case 'oral':
-      return uniqueQuestions(ROUND, addSubQuestion)
-    case 'multiply':
-      return uniqueFactPairs(ROUND).map((pair, index) => multiplyQuestion(index, pair))
-    case 'divide':
-      return uniqueFactPairs(ROUND).map((pair, index) => divideQuestion(index, pair))
+      return uniqueQuestions(ROUND, (index) => oralQuestion(index, mathProfile(settings).oral))
+    case 'multiply': {
+      const profile = mathProfile(settings)
+      const max = profile.hasMul ? profile.mulMax : 9
+      return uniqueFactPairs(ROUND, Math.max(2, max)).map((pair, index) => multiplyQuestion(index, pair, max))
+    }
+    case 'divide': {
+      const profile = mathProfile(settings)
+      const max = profile.hasDiv ? profile.divMax : 9
+      return uniqueFactPairs(ROUND, Math.max(2, max)).map((pair, index) =>
+        divideQuestion(index, pair, max, profile.remainder),
+      )
+    }
     case 'compare':
-      return uniqueQuestions(ROUND, compareQuestion)
+      return uniqueQuestions(ROUND, (index) => compareQuestion(index, mathProfile(settings).compareMax))
     case 'story':
-      return uniqueQuestions(ROUND, storyQuestion)
-    case 'life':
-      return uniqueQuestions(ROUND, lifeQuestion)
+      return uniqueQuestions(ROUND, (index) => storyQuestion(index, settings))
+    case 'life': {
+      const life = mathProfile(settings).life
+      return uniqueQuestions(ROUND, (index) => lifeQuestion(index, life.length ? life : ['length', 'time']))
+    }
     case 'picture':
       return englishPicture(settings, ROUND)
     case 'listen':
@@ -625,15 +946,18 @@ export function buildRound(gameId: string, settings: Settings): Question[] {
     case 'spell':
       return englishSpell(settings, ROUND)
     case 'sentence':
-      return englishSentence(ROUND)
+      return englishSentence(settings, ROUND)
     case 'daily':
+    case 'unit': {
+      const poemOrChars = poemsFor(settings).length > 0 ? chinesePoem(settings, 1) : chineseReadChar(settings, 1)
       return shuffle([
         ...chinesePinyin(settings, 2),
-        ...chinesePoem(settings, 1),
-        ...mathRound(settings.mathFocus, 3),
+        ...poemOrChars,
+        ...mathRound(settings, 3),
         ...englishPicture(settings, 1),
         ...englishListen(settings, 1),
       ])
+    }
     default:
       return chinesePinyin(settings, ROUND)
   }
@@ -663,5 +987,5 @@ export function subjectLabel(subject: Subject | 'daily') {
   if (subject === 'chinese') return '语文'
   if (subject === 'math') return '数学'
   if (subject === 'english') return '英语'
-  return '今日闯关'
+  return '综合闯关'
 }

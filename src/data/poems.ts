@@ -54,4 +54,10 @@ export const POEMS: Poem[] = [
     semester: 'down',
     lines: ['毕竟西湖六月中', '风光不与四时同', '接天莲叶无穷碧', '映日荷花别样红'],
   },
+  {
+    title: '绝句',
+    author: '杜甫',
+    semester: 'down',
+    lines: ['两个黄鹂鸣翠柳', '一行白鹭上青天', '窗含西岭千秋雪', '门泊东吴万里船'],
+  },
 ]

@@ -1,3 +1,4 @@
+import { chineseUnits, clampUnit, englishUnits, mathUnits } from '../data/textbook'
 import type { Progress, Settings } from '../types'
 
 const SETTINGS_KEY = 'yaya-settings-v1'
@@ -10,6 +11,11 @@ export const DEFAULT_SETTINGS: Settings = {
   homeworkEnglish: [],
   mathFocus: 'mix',
   soundOn: true,
+  chineseUnit: 1,
+  mathUnit: 1,
+  englishUnit: 1,
+  englishBook: 'xinqidian',
+  syncScope: 'unit',
 }
 
 export const DEFAULT_PROGRESS: Progress = {
@@ -29,7 +35,19 @@ function readJson<T>(key: string, fallback: T): T {
 }
 
 export function loadSettings(): Settings {
-  return readJson(SETTINGS_KEY, DEFAULT_SETTINGS)
+  const settings = readJson(SETTINGS_KEY, DEFAULT_SETTINGS)
+  const semester = settings.semester === 'down' ? 'down' : 'up'
+  const englishBook = settings.englishBook === 'pep' ? 'pep' : 'xinqidian'
+  return {
+    ...DEFAULT_SETTINGS,
+    ...settings,
+    semester,
+    chineseUnit: clampUnit(settings.chineseUnit || 1, chineseUnits(semester).length),
+    mathUnit: clampUnit(settings.mathUnit || 1, mathUnits(semester).length),
+    englishUnit: clampUnit(settings.englishUnit || 1, englishUnits(englishBook, semester).length),
+    englishBook,
+    syncScope: settings.syncScope === 'review' ? 'review' : 'unit',
+  }
 }
 
 export function saveSettings(settings: Settings) {
