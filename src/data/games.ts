@@ -23,11 +23,11 @@ export const GAMES: GameDef[] = [
 
 export const SUBJECT_META: Record<
   Subject,
-  { title: string; subtitle: string; emoji: string; color: string }
+  { title: string; subtitle: string; emoji: string; color: string; arenaTag: string }
 > = {
-  chinese: { title: '语文岛', subtitle: '识字 · 古诗 · 阅读', emoji: '📖', color: 'coral' },
-  math: { title: '数学岛', subtitle: '口算 · 口诀 · 应用题', emoji: '🔢', color: 'teal' },
-  english: { title: '英语岛', subtitle: '单词 · 听说 · 句子', emoji: '🗣️', color: 'indigo' },
+  chinese: { title: '语文峡谷', subtitle: '识字 · 古诗 · 阅读', emoji: '📖', color: 'coral', arenaTag: '文墨战场' },
+  math: { title: '数学峡谷', subtitle: '口算 · 口诀 · 应用题', emoji: '🔢', color: 'teal', arenaTag: '算力战场' },
+  english: { title: '英语峡谷', subtitle: '单词 · 听说 · 句子', emoji: '🗣️', color: 'indigo', arenaTag: '星语战场' },
 }
 
 export function gamesFor(subject: Subject): GameDef[] {
@@ -36,10 +36,10 @@ export function gamesFor(subject: Subject): GameDef[] {
 
 export function gameById(id: string): GameDef | undefined {
   if (id === 'daily') {
-    return { id: 'daily', subject: 'daily', title: '今日闯关', blurb: '语数英各练几题', emoji: '⭐' }
+    return { id: 'daily', subject: 'daily', title: '每日赏金试炼', blurb: '语数英各练几题', emoji: '⚡' }
   }
   if (id === 'unit') {
-    return { id: 'unit', subject: 'daily', title: '本单元闯关', blurb: '跟着课本当前单元练', emoji: '📘' }
+    return { id: 'unit', subject: 'daily', title: '本单元排位赛', blurb: '跟着课本当前单元冲分', emoji: '⚔️' }
   }
   return GAMES.find((game) => game.id === id)
 }

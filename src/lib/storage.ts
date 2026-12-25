@@ -1,8 +1,10 @@
 import { chineseUnits, clampUnit, englishUnits, mathUnits } from '../data/textbook'
-import type { Progress, Settings } from '../types'
+import type { HeroId, Progress, Settings, VoicePack } from '../types'
 
 const SETTINGS_KEY = 'yaya-settings-v1'
 const PROGRESS_KEY = 'yaya-progress-v1'
+
+const VALID_HEROES: HeroId[] = ['yaya', 'xingchen', 'lingyi', 'linglu']
 
 export const DEFAULT_SETTINGS: Settings = {
   childName: '',
@@ -11,6 +13,10 @@ export const DEFAULT_SETTINGS: Settings = {
   homeworkEnglish: [],
   mathFocus: 'mix',
   soundOn: true,
+  voiceOn: true,
+  bgmOn: true,
+  heroId: 'yaya',
+  voicePack: 'classic',
   chineseUnit: 1,
   mathUnit: 1,
   englishUnit: 1,
@@ -20,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
 
 export const DEFAULT_PROGRESS: Progress = {
   stars: 0,
+  bestCombo: 0,
   sessions: [],
   skills: {},
 }
@@ -38,10 +45,16 @@ export function loadSettings(): Settings {
   const settings = readJson(SETTINGS_KEY, DEFAULT_SETTINGS)
   const semester = settings.semester === 'down' ? 'down' : 'up'
   const englishBook = settings.englishBook === 'pep' ? 'pep' : 'xinqidian'
+  const heroId: HeroId = VALID_HEROES.includes(settings.heroId) ? settings.heroId : 'yaya'
+  const voicePack: VoicePack = settings.voicePack === 'hype' ? 'hype' : 'classic'
   return {
     ...DEFAULT_SETTINGS,
     ...settings,
     semester,
+    heroId,
+    voicePack,
+    voiceOn: settings.voiceOn !== false,
+    bgmOn: settings.bgmOn !== false,
     chineseUnit: clampUnit(settings.chineseUnit || 1, chineseUnits(semester).length),
     mathUnit: clampUnit(settings.mathUnit || 1, mathUnits(semester).length),
     englishUnit: clampUnit(settings.englishUnit || 1, englishUnits(englishBook, semester).length),
@@ -58,6 +71,7 @@ export function loadProgress(): Progress {
   const progress = readJson(PROGRESS_KEY, DEFAULT_PROGRESS)
   return {
     stars: progress.stars ?? 0,
+    bestCombo: progress.bestCombo ?? 0,
     sessions: progress.sessions ?? [],
     skills: progress.skills ?? {},
   }

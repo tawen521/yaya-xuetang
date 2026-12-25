@@ -3,11 +3,12 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { unlockAudio } from './lib/sound'
-import { unlockSpeech } from './lib/speech'
+import { preloadSprites, unlockSpeech } from './lib/speech'
 
 const unlock = () => {
-  unlockSpeech()
   unlockAudio()
+  unlockSpeech()
+  preloadSprites(['announcer-classic', 'heroes'])
 }
 window.addEventListener('pointerdown', unlock, { once: true })
 window.addEventListener('touchstart', unlock, { once: true })

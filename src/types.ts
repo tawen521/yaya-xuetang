@@ -3,6 +3,8 @@ export type Semester = 'up' | 'down'
 export type MathFocus = 'mix' | 'addsub' | 'mul' | 'div' | 'life'
 export type EnglishBook = 'xinqidian' | 'pep'
 export type SyncScope = 'unit' | 'review'
+export type HeroId = 'yaya' | 'xingchen' | 'lingyi' | 'linglu'
+export type VoicePack = 'classic' | 'hype'
 export type ScreenName = 'home' | 'subject' | 'play' | 'result' | 'parent' | 'report'
 
 export type EnglishWord = {
@@ -48,6 +50,10 @@ export type Settings = {
   homeworkEnglish: EnglishWord[]
   mathFocus: MathFocus
   soundOn: boolean
+  voiceOn: boolean
+  bgmOn: boolean
+  heroId: HeroId
+  voicePack: VoicePack
   chineseUnit: number
   mathUnit: number
   englishUnit: number
@@ -67,10 +73,12 @@ export type SessionRecord = {
   correct: number
   total: number
   stars: number
+  maxCombo?: number
 }
 
 export type Progress = {
   stars: number
+  bestCombo: number
   sessions: SessionRecord[]
   skills: Record<string, SkillStat>
 }
@@ -82,5 +90,10 @@ export type PlayResult = {
   correct: number
   total: number
   stars: number
+  maxCombo: number
+  isMvp: boolean
+  rankBefore: string
+  rankAfter: string
+  rankedUp: boolean
   misses: { prompt: string; answer: string; explain: string }[]
 }
