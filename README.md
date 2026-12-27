@@ -1,6 +1,8 @@
 # 芽芽学堂
 
-给小学一到六年级孩子的 H5 峡谷闯关学习游戏：在类似排位对战的体验里练习各科课程，配备真人质感语音播报与课本单元同步。默认仍从二年级开始，年级在家长页里切换。
+给小学一到六年级孩子的 H5 峡谷闯关学习游戏：在类似排位对战的体验里练习各科课程，配备神经语音播报与课本单元同步。默认仍从二年级开始，年级在家长页里切换。
+
+本项目以 [MIT](LICENSE) 许可证开源。
 
 ## 孩子可以玩什么
 
@@ -33,6 +35,8 @@
 
 ## 本地运行
 
+需要 Node.js 20 或更新版本。
+
 ```bash
 npm install
 npm run dev
@@ -41,3 +45,21 @@ npm run dev
 ```bash
 npm run build
 ```
+
+## 语音
+
+仓库里的 `public/audio/` 已包含神经语音切片。页面会优先播放这些文件；如果某个切片缺失，就退回浏览器自带朗读。
+
+如需重新生成语音，先安装 Python 依赖和 `ffmpeg`，再导出词表并生成：
+
+```bash
+python3 -m pip install edge-tts
+npx tsx scripts/export-voice-items.ts
+python3 scripts/generate_voices.py
+```
+
+生成结果写到 `public/audio/`。语音由 Microsoft Edge 神经语音合成，再分发或商用前请自行确认其使用条款。
+
+## 许可证
+
+[MIT](LICENSE)

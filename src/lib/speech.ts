@@ -34,6 +34,18 @@ const ANNOUNCER_FALLBACK_TEXT: Record<string, string> = {
   finish_try: '闯关完成！再练一局拿三星！',
 }
 
+async function fetchSprite(name: SpriteName): Promise<Response | null> {
+  for (const url of [`/audio/${name}.mp3`, `/__cursor/assets/audio/${name}.mp3`]) {
+    try {
+      const res = await fetch(url)
+      if (res.ok) return res
+    } catch {
+      // Try the published asset path when the repository copy is absent.
+    }
+  }
+  return null
+}
+
 async function loadSprite(name: SpriteName): Promise<AudioBuffer | null> {
   const cached = bufferCache.get(name)
   if (cached) return cached
@@ -44,8 +56,8 @@ async function loadSprite(name: SpriteName): Promise<AudioBuffer | null> {
     try {
       const context = getAudioContext()
       if (!context) return null
-      const res = await fetch(`/__cursor/assets/audio/${name}.mp3`)
-      if (!res.ok) return null
+      const res = await fetchSprite(name)
+      if (!res) return null
       const data = await res.arrayBuffer()
       const decoded = await context.decodeAudioData(data)
       bufferCache.set(name, decoded)

@@ -10,7 +10,8 @@ from pathlib import Path
 import edge_tts
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT_AUDIO = ROOT / "public" / "__cursor" / "assets" / "audio"
+OUT_AUDIO = ROOT / "public" / "audio"
+PUBLISH_AUDIO = ROOT / "public" / "__cursor" / "assets" / "audio"
 OUT_MANIFEST = ROOT / "src" / "data" / "voiceManifest.ts"
 ITEMS_JSON = Path("/tmp/yaya-voice-items.json")
 
@@ -154,6 +155,7 @@ def load_existing_manifest() -> dict[str, dict[str, list[float]]]:
 
 async def main():
     OUT_AUDIO.mkdir(parents=True, exist_ok=True)
+    PUBLISH_AUDIO.mkdir(parents=True, exist_ok=True)
     items = json.loads(ITEMS_JSON.read_text(encoding="utf-8"))
     content_only = "--content-only" in sys.argv or "--chars-only" in sys.argv
     chars_only = "--chars-only" in sys.argv
@@ -225,6 +227,9 @@ async def main():
         f"export const VOICE_MANIFEST: Record<SpriteName, Record<string, SpriteSlice>> = {json.dumps(manifest, ensure_ascii=False, indent=2)}\n"
     )
     OUT_MANIFEST.write_text(ts, encoding="utf-8")
+    for mp3_path in OUT_AUDIO.glob("*.mp3"):
+        target = PUBLISH_AUDIO / mp3_path.name
+        target.write_bytes(mp3_path.read_bytes())
     total_kb = sum(p.stat().st_size for p in OUT_AUDIO.glob("*.mp3")) / 1024
     print(f"All sprites generated! Total audio size: {total_kb:.1f} KB ({total_kb/1024:.2f} MB)")
 
